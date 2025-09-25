@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+venv/
+env/
+.venv/
+ENV/
+
+# Jupyter/Colab
+.ipynb_checkpoints/
+*.ipynb_save
+*.ipynb_restore
+*.ipynb_convert
+*.ipynb_checkpoints/
+*.nbconvert.ipynb
+
+# Logs
+*.log
+logs/
+*.out
+
+# OS-specific
+.DS_Store
+Thumbs.db
+
+# Hugging Face / Transformers cache
+.cache/
+transformers_cache/
+sentence_transformers/
+*.bin
+
+# Streamlit
+.streamlit/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
