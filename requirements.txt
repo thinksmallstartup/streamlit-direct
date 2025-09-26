@@ -14,6 +14,15 @@ streamlit>=1.36.0
 fastapi>=0.111.0
 uvicorn>=0.30.0
 
+#cheap non-persistant vector db
 faiss-cpu
 
+#persistent vector db
 pinecone
+
+#confluence fetch api
+atlassian-python-api
+beautifulsoup4
+langchain
+PyPDF2
+requests
