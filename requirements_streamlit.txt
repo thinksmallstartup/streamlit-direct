@@ -1,0 +1,25 @@
+# Core app
+streamlit==1.37.0
+pyngrok==7.1.6
+
+# LLMs & Embeddings
+openai==1.44.0
+torch>=2.0.0
+
+# Vector database
+pinecone-client==3.2.2
+
+# Confluence API
+atlassian-python-api==3.41.11
+requests>=2.31.0
+
+# Document parsing
+PyPDF2==3.0.1
+python-docx==1.1.2
+docx2txt==0.8
+mammoth==1.6.0
+antiword==0.1.1
+
+# Utilities
+tqdm>=4.66.0
+regex>=2023.12.25
