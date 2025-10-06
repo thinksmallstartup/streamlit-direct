@@ -1,28 +1,26 @@
-# Core
-transformers==4.44.0
-sentence-transformers==3.0.1
-torch>=2.1.0
+# Core app
+streamlit==1.50.0
+pyngrok==7.1.6
+python-dotenv
+
+# LLMs & Embeddings
+openai==1.44.0
+torch>=2.0.0
+
+# Vector database
+pinecone-client==3.2.2
+
+# Confluence API
+atlassian-python-api==3.41.11
+requests>=2.31.0
+
+# Document parsing
+PyPDF2==3.0.1
+python-docx==1.1.2
+docx2txt==0.8
+mammoth==1.6.0
+antiword==0.1.1
 
 # Utilities
-numpy>=1.24.0
-scikit-learn>=1.3.0
-
-# Optional (if you later use Streamlit for UI)
-streamlit>=1.36.0
-
-# Optional (for API serving with FastAPI later)
-fastapi>=0.111.0
-uvicorn>=0.30.0
-
-#cheap non-persistant vector db
-faiss-cpu
-
-#persistent vector db
-pinecone
-
-#confluence fetch api
-atlassian-python-api
-beautifulsoup4
-langchain
-PyPDF2
-requests
+tqdm>=4.66.0
+regex>=2023.12.25
