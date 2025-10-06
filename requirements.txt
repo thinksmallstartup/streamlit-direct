@@ -1,6 +1,5 @@
 # Core app
 streamlit==1.50.0
-pyngrok==7.1.6
 python-dotenv
 
 # LLMs & Embeddings
@@ -19,7 +18,7 @@ PyPDF2==3.0.1
 python-docx==1.1.2
 docx2txt==0.8
 mammoth==1.6.0
-antiword==0.1.1
+# antiword removed because not supported on Python 3.13
 
 # Utilities
 tqdm>=4.66.0
