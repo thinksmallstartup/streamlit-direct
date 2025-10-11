@@ -1,14 +1,6 @@
-# ---------- Install dependencies ----------
-# !pip install openai atlassian-python-api pinecone PyPDF2 python-docx docx2txt mammoth
-# !pip install streamlit pyngrok
-# !apt-get install -y antiword > /dev/null
-
 # ---------- Imports ----------
 import streamlit as st
-import os
 import re
-import requests
-import tempfile
 import subprocess
 import torch
 from atlassian import Confluence
@@ -28,46 +20,27 @@ if torch.cuda.is_available():
 else:
     print("❌ No GPU available - running on CPU.")
 
-# ---------- Load Environment ----------
-def force_load_env():
-    env_vars = {}
-    try:
-        with open('.env', 'r', encoding='utf-8') as f:
-            for line in f:
-                line = line.strip()
-                if line and not line.startswith('#') and '=' in line:
-                    k, v = line.split('=', 1)
-                    os.environ[k.strip()] = v.strip()
-                    env_vars[k.strip()] = v.strip()
-                    if 'KEY' in k or 'TOKEN' in k:
-                        print(f"✅ Loaded {k}={v[:8]}...{v[-5:]}")
-                    else:
-                        print(f"✅ Loaded {k}={v}")
-        return env_vars
-    except FileNotFoundError:
-        print("❌ .env file not found.")
-        return {}
-
-print("🔄 Loading .env variables...")
-env_vars = force_load_env()
-
-# ---------- Required ENV Vars ----------
-def get_env(name):
-    v = os.environ.get(name)
-    if not v:
-        raise ValueError(f"Missing env var: {name}")
-    return v
-
-CONFLUENCE_URL = get_env("CONFLUENCE_URL")
-CONFLUENCE_EMAIL = get_env("CONFLUENCE_EMAIL")
-CONFLUENCE_API_TOKEN = get_env("CONFLUENCE_API_TOKEN")
-SPACE_KEY = get_env("CONFLUENCE_SPACE")
-PINECONE_API_KEY = get_env("PINECONE_API_KEY")
-OPENAI_API_KEY = get_env("OPENAI_API_KEY")
+# ---------- Load Secrets from Streamlit ----------
+st.write("🔐 Loading secrets...")
+try:
+    CONFLUENCE_URL = st.secrets["CONFLUENCE_URL"]
+    CONFLUENCE_EMAIL = st.secrets["CONFLUENCE_EMAIL"]
+    CONFLUENCE_API_TOKEN = st.secrets["CONFLUENCE_API_TOKEN"]
+    SPACE_KEY = st.secrets["CONFLUENCE_SPACE"]
+    PINECONE_API_KEY = st.secrets["PINECONE_API_KEY"]
+    OPENAI_API_KEY = st.secrets["OPENAI_API_KEY"]
+    st.write("✅ Secrets loaded successfully!")
+except Exception as e:
+    st.error(f"❌ Missing Streamlit secrets: {e}")
+    st.stop()
 
 # ---------- Initialize APIs ----------
 print("🔄 Initializing APIs...")
-confluence = Confluence(url=CONFLUENCE_URL, username=CONFLUENCE_EMAIL, password=CONFLUENCE_API_TOKEN)
+confluence = Confluence(
+    url=CONFLUENCE_URL,
+    username=CONFLUENCE_EMAIL,
+    password=CONFLUENCE_API_TOKEN
+)
 print("✅ Confluence connected.")
 
 pc = Pinecone(api_key=PINECONE_API_KEY)
