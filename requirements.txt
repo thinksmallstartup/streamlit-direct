@@ -18,8 +18,12 @@ PyPDF2==3.0.1
 python-docx==1.1.2
 docx2txt==0.8
 mammoth==1.6.0
+
 # antiword removed because not supported on Python 3.13
+# this seems to be supported in streamlit cloud
+antiword==0.1.0
 
 # Utilities
 tqdm>=4.66.0
 regex>=2023.12.25
+
