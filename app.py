@@ -1,17 +1,17 @@
 # ---------- Imports ----------
-import streamlit as st
 import os
 import re
 import subprocess
-import torch
+import streamlit as st
 from atlassian import Confluence
 from pinecone import Pinecone, ServerlessSpec
 from openai import OpenAI
 import PyPDF2
 import docx2txt
 import mammoth
+import torch
 
-# ---------- GPU Check ----------
+# ---------- Check GPU ----------
 print("🔍 Checking GPU availability...")
 if torch.cuda.is_available():
     gpu_name = torch.cuda.get_device_name(0)
@@ -21,11 +21,11 @@ if torch.cuda.is_available():
 else:
     print("❌ No GPU available - running on CPU.")
 
-# ---------- Load Streamlit Secrets ----------
+# ---------- Load secrets ----------
 def get_secret(name):
-    v = st.secrets.get(name)
+    v = st.secrets.get(name) or os.environ.get(name)
     if not v:
-        raise ValueError(f"Missing Streamlit secret: {name}")
+        raise ValueError(f"Missing secret: {name}")
     return v
 
 CONFLUENCE_URL = get_secret("CONFLUENCE_URL")
@@ -37,11 +37,7 @@ OPENAI_API_KEY = get_secret("OPENAI_API_KEY")
 
 # ---------- Initialize APIs ----------
 print("🔄 Initializing APIs...")
-confluence = Confluence(
-    url=CONFLUENCE_URL,
-    username=CONFLUENCE_EMAIL,
-    password=CONFLUENCE_API_TOKEN
-)
+confluence = Confluence(url=CONFLUENCE_URL, username=CONFLUENCE_EMAIL, password=CONFLUENCE_API_TOKEN)
 print("✅ Confluence connected.")
 
 pc = Pinecone(api_key=PINECONE_API_KEY)
@@ -51,23 +47,24 @@ client = OpenAI(api_key=OPENAI_API_KEY)
 print("✅ OpenAI connected.")
 
 # ---------- Pinecone Index ----------
-index_name = "confluence-rag-index"
-existing_indexes = [idx["name"] for idx in pc.list_indexes()]
-
-if index_name not in existing_indexes:
-    print(f"⚠️ Index '{index_name}' not found. Creating a new one...")
+index_name = "confluence-rag"
+if index_name not in [idx["name"] for idx in pc.list_indexes()]:
+    print(f"🔄 Creating Pinecone index '{index_name}'...")
     pc.create_index(
         name=index_name,
         dimension=1536,
         metric="cosine",
         spec=ServerlessSpec(cloud="aws", region="us-east-1")
     )
-    print(f"✅ Index '{index_name}' created successfully!")
-
 index = pc.Index(index_name)
 print(f"✅ Using Pinecone index: {index_name}")
 
 # ---------- Helper Functions ----------
+def clean_text(text):
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
 def embed_text(text):
     resp = client.embeddings.create(input=text, model="text-embedding-3-small")
     return resp.data[0].embedding
@@ -82,11 +79,6 @@ def ask_llm(prompt, system_prompt="You are a helpful assistant."):
         temperature=0.3
     )
     return resp.choices[0].message.content
-
-def clean_text(text):
-    text = re.sub(r"<[^>]+>", " ", text)
-    text = re.sub(r"\s+", " ", text)
-    return text.strip()
 
 def extract_text_from_pdf(path):
     text = ""
@@ -115,10 +107,11 @@ def extract_text_from_doc(path):
         print(f"❌ DOC error: {e}")
         return ""
 
+# ---------- Fetch Confluence Pages ----------
 @st.cache_data(show_spinner=False)
 def fetch_confluence_docs():
     print("🔄 Fetching Confluence pages...")
-    pages = confluence.get_all_pages_from_space(SPACE_KEY, start=0, limit=20, expand="body.storage,attachments")
+    pages = confluence.get_all_pages_from_space(SPACE_KEY, start=0, limit=50, expand="body.storage,attachments")
     docs = []
     for p in pages:
         title = p["title"]
@@ -128,11 +121,12 @@ def fetch_confluence_docs():
     print(f"✅ {len(docs)} pages fetched.")
     return docs
 
+# ---------- Chunking ----------
 def chunk_text(text, chunk_size=500, overlap=50):
     words = text.split()
     chunks = []
     for i in range(0, len(words), chunk_size - overlap):
-        chunk = " ".join(words[i:i + chunk_size])
+        chunk = " ".join(words[i:i+chunk_size])
         if len(chunk) > 50:
             chunks.append(chunk)
     return chunks
@@ -154,21 +148,24 @@ def build_index(docs):
         index.upsert(vectors=batch)
     print("✅ Index built successfully.")
 
+# ---------- Query ----------
 def query_confluence_rag(question, top_k=5):
+    query_emb = embed_text(question)
     try:
-        query_emb = embed_text(question)
         res = index.query(vector=query_emb, top_k=top_k, include_metadata=True)
-        if not res.matches:
-            return "No relevant information found.", []
-        contexts = [m.metadata["text"] for m in res.matches]
-        context_text = "\n\n".join(contexts)[:3000]
-        prompt = f"Answer the question based only on the context below.\n\nContext:\n{context_text}\n\nQuestion: {question}\nAnswer:"
-        answer = ask_llm(prompt)
-        sources = [{"title": m.metadata["title"], "score": m.score} for m in res.matches]
-        return answer, sources
     except Exception as e:
-        print(f"❌ Error during query: {e}")
-        return f"Error during query: {e}", []
+        st.error(f"Error during query: {e}")
+        return "Error during query.", []
+
+    if not res.matches:
+        return "No relevant information found.", []
+
+    contexts = [m.metadata["text"] for m in res.matches]
+    context_text = "\n\n".join(contexts)[:3000]
+    prompt = f"Answer the question based only on the context below.\n\nContext:\n{context_text}\n\nQuestion: {question}\nAnswer:"
+    answer = ask_llm(prompt)
+    sources = [{"title": m.metadata["title"], "score": m.score} for m in res.matches]
+    return answer, sources
 
 # ---------- STREAMLIT UI ----------
 st.title("📄 Confluence RAG Chatbot")
