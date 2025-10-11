@@ -2,15 +2,25 @@
 streamlit==1.38.0
 
 # OpenAI client
-openai>=1.100.0  # Latest version compatible with Python 3.13
+openai==1.100.3
 
-# Pinecone client
-pinecone-client>=2.8.0  # Latest stable for Python 3.13
+# Pinecone (new package)
+pinecone>=2.2.1
 
-# Utilities
-python-dotenv>=1.0.1
-requests>=2.31.0
+# Environment variables
+python-dotenv==1.0.1
+
+# HTTP requests
+requests==2.31.0
 
 # PDF and DOCX handling
-PyPDF2>=3.0.1
-docx2txt>=0.8
+PyPDF2==3.0.1
+docx2txt==0.8
+
+# Logging & rich text support
+rich>=10.14.0,<14  # compatible with Streamlit 1.38.0
+
+# Markdown rendering
+markdown-it-py==4.0.0
+mdurl==0.1.2
+pygments==2.19.2
