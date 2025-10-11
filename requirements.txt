@@ -1,26 +1,19 @@
-# Streamlit
+# Streamlit for the web app
 streamlit==1.38.0
 
-# OpenAI client
-openai==1.100.3
+# OpenAI client (valid versions)
+openai>=1.93.0,<2
 
-# Pinecone (new package)
+# Pinecone (official package, replaces pinecone-client)
 pinecone>=2.2.1
 
-# Environment variables
-python-dotenv==1.0.1
+# PDF and Word processing
+PyPDF2
+docx2txt
 
 # HTTP requests
-requests==2.31.0
+requests
 
-# PDF and DOCX handling
-PyPDF2==3.0.1
-docx2txt==0.8
+# Optional: other dependencies you may need
+python-dotenv
 
-# Logging & rich text support
-rich>=10.14.0,<14  # compatible with Streamlit 1.38.0
-
-# Markdown rendering
-markdown-it-py==4.0.0
-mdurl==0.1.2
-pygments==2.19.2
