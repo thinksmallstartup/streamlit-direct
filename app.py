@@ -1,14 +1,20 @@
 # ---------- Imports ----------
 import streamlit as st
+import os
 import re
+import requests
+import tempfile
 import subprocess
 import torch
 from atlassian import Confluence
 from pinecone import Pinecone, ServerlessSpec
-from openai import OpenAI
+import openai
 import PyPDF2
 import docx2txt
 import mammoth
+
+# ---------- Setup ----------
+st.set_page_config(page_title="Confluence RAG Chatbot", page_icon="📄")
 
 # ---------- Check GPU ----------
 print("🔍 Checking GPU availability...")
@@ -20,19 +26,19 @@ if torch.cuda.is_available():
 else:
     print("❌ No GPU available - running on CPU.")
 
-# ---------- Load Secrets from Streamlit ----------
-st.write("🔐 Loading secrets...")
-try:
-    CONFLUENCE_URL = st.secrets["CONFLUENCE_URL"]
-    CONFLUENCE_EMAIL = st.secrets["CONFLUENCE_EMAIL"]
-    CONFLUENCE_API_TOKEN = st.secrets["CONFLUENCE_API_TOKEN"]
-    SPACE_KEY = st.secrets["CONFLUENCE_SPACE"]
-    PINECONE_API_KEY = st.secrets["PINECONE_API_KEY"]
-    OPENAI_API_KEY = st.secrets["OPENAI_API_KEY"]
-    st.write("✅ Secrets loaded successfully!")
-except Exception as e:
-    st.error(f"❌ Missing Streamlit secrets: {e}")
-    st.stop()
+# ---------- Load Streamlit Secrets ----------
+def get_secret(name):
+    try:
+        return st.secrets[name]
+    except Exception:
+        raise ValueError(f"Missing secret: {name}")
+
+CONFLUENCE_URL = get_secret("CONFLUENCE_URL")
+CONFLUENCE_EMAIL = get_secret("CONFLUENCE_EMAIL")
+CONFLUENCE_API_TOKEN = get_secret("CONFLUENCE_API_TOKEN")
+SPACE_KEY = get_secret("CONFLUENCE_SPACE")
+PINECONE_API_KEY = get_secret("PINECONE_API_KEY")
+OPENAI_API_KEY = get_secret("OPENAI_API_KEY")
 
 # ---------- Initialize APIs ----------
 print("🔄 Initializing APIs...")
@@ -46,7 +52,7 @@ print("✅ Confluence connected.")
 pc = Pinecone(api_key=PINECONE_API_KEY)
 print("✅ Pinecone connected.")
 
-client = OpenAI(api_key=OPENAI_API_KEY)
+openai.api_key = OPENAI_API_KEY
 print("✅ OpenAI connected.")
 
 # ---------- Pinecone Index ----------
@@ -63,11 +69,11 @@ print(f"✅ Using Pinecone index: {index_name}")
 
 # ---------- Helper Functions ----------
 def embed_text(text):
-    resp = client.embeddings.create(input=text, model="text-embedding-3-small")
-    return resp.data[0].embedding
+    resp = openai.Embedding.create(input=text, model="text-embedding-3-small")
+    return resp["data"][0]["embedding"]
 
 def ask_llm(prompt, system_prompt="You are a helpful assistant."):
-    resp = client.chat.completions.create(
+    resp = openai.ChatCompletion.create(
         model="gpt-4o-mini",
         messages=[
             {"role": "system", "content": system_prompt},
@@ -75,7 +81,7 @@ def ask_llm(prompt, system_prompt="You are a helpful assistant."):
         ],
         temperature=0.3
     )
-    return resp.choices[0].message.content
+    return resp["choices"][0]["message"]["content"]
 
 def clean_text(text):
     text = re.sub(r"<[^>]+>", " ", text)
@@ -113,7 +119,9 @@ def extract_text_from_doc(path):
 @st.cache_data(show_spinner=False)
 def fetch_confluence_docs():
     print("🔄 Fetching Confluence pages...")
-    pages = confluence.get_all_pages_from_space(SPACE_KEY, start=0, limit=20, expand="body.storage,attachments")
+    pages = confluence.get_all_pages_from_space(
+        SPACE_KEY, start=0, limit=20, expand="body.storage,attachments"
+    )
     docs = []
     for p in pages:
         title = p["title"]
